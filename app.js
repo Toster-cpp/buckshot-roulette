@@ -72,21 +72,43 @@ function shuffleItems(array){
   for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}
   return copy;
 }
-function makeBalancedAssignment(pool, players, perPlayer){
-  const maxAttempts = 1200;
-  for(let attempt=0;attempt<maxAttempts;attempt++){
+function makeRandomPool(required){
+  // Build only a complete, valid pool. Counts are random, but each stays within the GM's limit.
+  const capacities = itemTypes.map(item => ({
+    item,
+    left: Math.min(itemState.limits[item.id], itemState.mode === "balanced" ? itemState.players * 2 : required)
+  }));
+  const pool = [];
+  for(let slot=0;slot<required;slot++){
+    const available = capacities.filter(entry => entry.left > 0);
+    if(!available.length) return null;
+    const chosen = available[Math.floor(Math.random()*available.length)];
+    pool.push(chosen.item);
+    chosen.left--;
+  }
+  return shuffleItems(pool);
+}
+function assignBalanced(pool){
+  // Retry randomized placements; each player gets exactly the requested count and at most two of each item.
+  for(let attempt=0;attempt<500;attempt++){
+    const assignments = Array.from({length:itemState.players},()=>[]);
+    const counts = Array.from({length:itemState.players},()=>({}));
     const order = shuffleItems(pool);
-    const result = Array.from({length:players}, () => []);
-    const counts = Array.from({length:players}, () => ({}));
-    let ok = true;
+    let valid = true;
     for(const item of order){
-      const eligible = result.map((_,i)=>i).filter(i => result[i].length < perPlayer && (counts[i][item.id] || 0) < 2);
-      if(!eligible.length){ ok = false; break; }
-      const chosen = eligible[Math.floor(Math.random()*eligible.length)];
-      result[chosen].push(item);
-      counts[chosen][item.id] = (counts[chosen][item.id] || 0) + 1;
+      const eligible = assignments.map((_,i)=>i).filter(i =>
+        assignments[i].length < itemState.perPlayer && (counts[i][item.id] || 0) < 2
+      );
+      if(!eligible.length){valid=false;break;}
+      const minLoad = Math.min(...eligible.map(i=>assignments[i].length));
+      const leastLoaded = eligible.filter(i=>assignments[i].length===minLoad);
+      const player = leastLoaded[Math.floor(Math.random()*leastLoaded.length)];
+      assignments[player].push(item);
+      counts[player][item.id]=(counts[player][item.id]||0)+1;
     }
-    if(ok && result.every(items => items.length === perPlayer)) return result;
+    if(valid && assignments.every(items=>items.length===itemState.perPlayer)){
+      return assignments.map(shuffleItems);
+    }
   }
   return null;
 }
@@ -96,6 +118,7 @@ function renderInventory(){
   $("#inventoryResult").classList.toggle("hidden", !has);
   $("#inventoryStatus").textContent = has ? "СОЗДАНА" : "НЕ СОЗДАНА";
   $("#inventoryStatus").classList.toggle("neutral", !has);
+  $("#generateItems").textContent = has ? "⟳　Перегенерировать предметы" : "▤　Создать предметы";
   if(!has) return;
   const inv = itemState.inventory;
   $("#inventoryPlayers").textContent = inv.players;
@@ -113,33 +136,33 @@ function renderInventory(){
 }
 function generateItems(){
   const required = itemState.players * itemState.perPlayer;
-  const pool = [];
-  itemTypes.forEach(item => {
-    const count = randomInt(itemState.limits[item.id]);
-    for(let i=0;i<count;i++) pool.push(item);
-  });
-  if(pool.length < required){
-    $("#inventoryWarning").innerHTML = `<b>Недостаточно предметов!</b>В случайном пуле ${pool.length} предметов, а необходимо ${required} (${itemState.players} игрока × ${itemState.perPlayer}). Увеличь лимиты или попробуй сгенерировать ещё раз.`;
+  const maxAvailable = itemTypes.reduce((sum,item) => sum + Math.min(itemState.limits[item.id], itemState.mode === "balanced" ? itemState.players*2 : required),0);
+  if(maxAvailable < required){
+    $("#inventoryWarning").innerHTML = `<b>Недостаточно предметов!</b>По заданным лимитам доступно максимум ${maxAvailable} предметов, а необходимо ${required}. Увеличь лимиты или уменьши количество предметов на игрока.`;
     $("#inventoryWarning").classList.remove("hidden");
     return;
   }
-  const selected = shuffleItems(pool).slice(0, required);
+  const pool = makeRandomPool(required);
   let assignments;
   if(itemState.mode === "balanced"){
-    assignments = makeBalancedAssignment(selected, itemState.players, itemState.perPlayer);
+    assignments = assignBalanced(pool);
     if(!assignments){
-      $("#inventoryWarning").innerHTML = `<b>Не удалось сбалансировать выдачу</b>Случайный пул содержит достаточно предметов, но их нельзя распределить с ограничением не более двух одинаковых у одного игрока. Попробуй ещё раз или переключи режим на «Без ограничений».`;
-      $("#inventoryWarning").classList.remove("hidden");
-      return;
+      // A rare random composition can be awkward to place; generate another valid composition silently.
+      for(let attempt=0;attempt<100;attempt++){
+        const nextPool = makeRandomPool(required);
+        assignments = assignBalanced(nextPool);
+        if(assignments) break;
+      }
     }
   } else {
-    assignments = Array.from({length:itemState.players}, () => []);
-    const order = shuffleItems(selected);
-    for(let i=0;i<order.length;i++){
-      const playerIndex = Math.floor(i / itemState.perPlayer);
-      assignments[playerIndex].push(order[i]);
-    }
-    assignments.forEach(items => shuffleItems(items));
+    assignments = Array.from({length:itemState.players},(_,i)=>
+      pool.slice(i*itemState.perPlayer,(i+1)*itemState.perPlayer)
+    ).map(shuffleItems);
+  }
+  if(!assignments){
+    $("#inventoryWarning").innerHTML = `<b>Не удалось создать набор</b>Попробуй нажать кнопку ещё раз. Лимиты позволяют выдать нужное количество предметов, но случайное распределение не прошло проверку баланса.`;
+    $("#inventoryWarning").classList.remove("hidden");
+    return;
   }
   itemState.inventory = { players:itemState.players, perPlayer:itemState.perPlayer, assignments };
   $("#inventoryWarning").classList.add("hidden");
@@ -147,12 +170,11 @@ function generateItems(){
 }
 function requestItemGeneration(){
   if(itemState.inventory){
-    if(!confirm("Создать новый набор? Текущий инвентарь будет заменён.")) return;
+    if(!confirm("Перегенерировать предметы? Текущий набор будет заменён.")) return;
   }
   generateItems();
 }
 $("#generateItems").addEventListener("click", requestItemGeneration);
-$("#rerollItems").addEventListener("click", requestItemGeneration);
 renderItemSettings();
 renderInventory();
 

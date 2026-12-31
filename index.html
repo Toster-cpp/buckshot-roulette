@@ -83,9 +83,9 @@
           </div>
         </div>
         <div class="section-head item-subhead"><h2>РЕЖИМ РАСПРЕДЕЛЕНИЯ</h2></div>
-        <div class="modes item-modes" role="group" aria-label="Режим распределения предметов">
-          <button class="mode active" data-item-mode="balanced"><b>Сбалансированный</b><small>До 2 одинаковых у игрока</small></button>
-          <button class="mode" data-item-mode="free"><b>Без ограничений</b><small>Любые повторы</small></button>
+        <div class="item-mode-switch" role="group" aria-label="Режим распределения предметов">
+          <button class="item-mode-option active" data-item-mode="balanced">СБАЛАНСИРОВАННЫЙ</button>
+          <button class="item-mode-option" data-item-mode="free">БЕЗ ОГРАНИЧЕНИЙ</button>
         </div>
         <div class="section-head item-subhead"><h2>ЛИМИТЫ НА РАУНД</h2><span class="muted">0 — 8 ШТ.</span></div>
         <div id="itemLimits" class="item-limits"></div>
@@ -104,10 +104,9 @@
           <div id="playerInventories" class="player-inventories"></div>
           <div class="section-head item-subhead"><h2>ОБЩИЙ ИТОГ</h2></div>
           <div id="inventorySummary" class="inventory-summary"></div>
-          <button id="rerollItems" class="secondary">⟳　Перегенерировать набор</button>
         </div>
         <div id="inventoryWarning" class="inventory-warning hidden" role="alert"></div>
-        <button id="generateItems" class="primary">▤　Сгенерировать предметы</button>
+        <button id="generateItems" class="primary">▤　Создать предметы</button>
         <p class="hint">Новый набор появляется только по нажатию ГМа. Настройки сохраняются при переключении вкладок.</p>
       </section>
     </div>

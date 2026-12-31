@@ -35,3 +35,10 @@
 .inventory-warning b{display:block;font:700 18px 'Barlow Condensed',sans-serif;margin-bottom:3px}
 .inventory-stats{margin-bottom:12px}
 @media(max-width:390px){.item-limits{grid-template-columns:1fr}.item-settings-grid{grid-template-columns:1fr}.item-modes .mode{padding:10px 8px}}
+
+
+/* Large segmented inventory mode switch */
+.item-mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;background:#111718;border:1px solid #41494b;border-radius:8px;min-height:58px}
+.item-mode-option{border:1px solid transparent;border-radius:6px;background:transparent;color:#9da3a1;padding:12px 8px;font:700 12px 'Barlow Condensed',sans-serif;letter-spacing:.55px;line-height:1.25}
+.item-mode-option.active{background:linear-gradient(180deg,#8b4036,#642e29);border-color:#b15c4d;color:#fff4ed;box-shadow:0 2px 8px #0005}
+#generateItems{margin-top:14px}
