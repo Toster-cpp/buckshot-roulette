@@ -2,6 +2,160 @@ const $ = s => document.querySelector(s);
 const state = { mode: "medium", live: 4, blank: 4, shells: [], used: 0, peeked: null };
 const customControls = $("#customControls");
 
+const itemTypes = [
+  { id: "magnifier", name: "Лупа", emoji: "🔎" },
+  { id: "handcuffs", name: "Наручники", emoji: "⛓️" },
+  { id: "saw", name: "Пила", emoji: "🪚" },
+  { id: "beer", name: "Пиво", emoji: "🥤" },
+  { id: "cigarettes", name: "Сигареты", emoji: "🫧" },
+  { id: "phone", name: "Телефон", emoji: "📱" },
+  { id: "adrenaline", name: "Адреналин", emoji: "💉" }
+];
+const itemState = {
+  players: 2,
+  perPlayer: 3,
+  mode: "balanced",
+  limits: Object.fromEntries(itemTypes.map(item => [item.id, 2])),
+  inventory: null
+};
+
+function switchTab(tab){
+  const showItems = tab === "items";
+  $("#gameTab").classList.toggle("hidden", showItems);
+  $("#itemsTab").classList.toggle("hidden", !showItems);
+  document.querySelectorAll(".tab").forEach(button => {
+    const active = button.dataset.tab === tab;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-selected", String(active));
+  });
+}
+document.querySelectorAll(".tab").forEach(button => button.addEventListener("click", () => switchTab(button.dataset.tab)));
+
+function renderItemSettings(){
+  $("#playerCount").textContent = itemState.players;
+  $("#itemsPerPlayer").textContent = itemState.perPlayer;
+  document.querySelectorAll("[data-item-adjust]").forEach(button => {
+    const key = button.dataset.itemAdjust;
+    const delta = Number(button.dataset.delta);
+    const value = itemState[key];
+    button.disabled = key === "players" ? (delta < 0 ? value <= 1 : value >= 4) : (delta < 0 ? value <= 1 : value >= 8);
+  });
+  document.querySelectorAll("[data-item-mode]").forEach(button => button.classList.toggle("active", button.dataset.itemMode === itemState.mode));
+  $("#itemLimits").innerHTML = itemTypes.map(item => `
+    <div class="item-limit">
+      <span>${item.emoji} ${item.name}</span>
+      <div class="counter">
+        <button data-limit="${item.id}" data-delta="-1" aria-label="Уменьшить лимит ${item.name}">−</button>
+        <output>${itemState.limits[item.id]}</output>
+        <button data-limit="${item.id}" data-delta="1" aria-label="Увеличить лимит ${item.name}">+</button>
+      </div>
+    </div>`).join("");
+  $("#itemLimits").querySelectorAll("[data-limit]").forEach(button => button.addEventListener("click", () => {
+    const id = button.dataset.limit;
+    itemState.limits[id] = Math.max(0, Math.min(8, itemState.limits[id] + Number(button.dataset.delta)));
+    renderItemSettings();
+  }));
+}
+document.querySelectorAll("[data-item-adjust]").forEach(button => button.addEventListener("click", () => {
+  const key = button.dataset.itemAdjust;
+  itemState[key] = Math.max(key === "players" ? 1 : 1, Math.min(key === "players" ? 4 : 8, itemState[key] + Number(button.dataset.delta)));
+  renderItemSettings();
+}));
+document.querySelectorAll("[data-item-mode]").forEach(button => button.addEventListener("click", () => {
+  itemState.mode = button.dataset.itemMode;
+  renderItemSettings();
+}));
+
+function randomInt(maxInclusive){ return Math.floor(Math.random() * (maxInclusive + 1)); }
+function shuffleItems(array){
+  const copy = [...array];
+  for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}
+  return copy;
+}
+function makeBalancedAssignment(pool, players, perPlayer){
+  const maxAttempts = 1200;
+  for(let attempt=0;attempt<maxAttempts;attempt++){
+    const order = shuffleItems(pool);
+    const result = Array.from({length:players}, () => []);
+    const counts = Array.from({length:players}, () => ({}));
+    let ok = true;
+    for(const item of order){
+      const eligible = result.map((_,i)=>i).filter(i => result[i].length < perPlayer && (counts[i][item.id] || 0) < 2);
+      if(!eligible.length){ ok = false; break; }
+      const chosen = eligible[Math.floor(Math.random()*eligible.length)];
+      result[chosen].push(item);
+      counts[chosen][item.id] = (counts[chosen][item.id] || 0) + 1;
+    }
+    if(ok && result.every(items => items.length === perPlayer)) return result;
+  }
+  return null;
+}
+function renderInventory(){
+  const has = !!itemState.inventory;
+  $("#inventoryEmpty").classList.toggle("hidden", has);
+  $("#inventoryResult").classList.toggle("hidden", !has);
+  $("#inventoryStatus").textContent = has ? "СОЗДАНА" : "НЕ СОЗДАНА";
+  $("#inventoryStatus").classList.toggle("neutral", !has);
+  if(!has) return;
+  const inv = itemState.inventory;
+  $("#inventoryPlayers").textContent = inv.players;
+  $("#inventoryTotal").textContent = inv.players * inv.perPlayer;
+  $("#inventoryEach").textContent = inv.perPlayer;
+  $("#playerInventories").innerHTML = inv.assignments.map((items,index) => `
+    <div class="player-inventory">
+      <div class="player-inventory-head"><b>ИГРОК ${index+1}</b><span class="muted">${items.length} ПРЕДМ.</span></div>
+      <div class="item-chips">${items.map(item => `<span class="item-chip"><span class="item-emoji">${item.emoji}</span>${item.name}</span>`).join("")}</div>
+    </div>`).join("");
+  $("#inventorySummary").innerHTML = itemTypes.map(item => {
+    const count = inv.assignments.flat().filter(x => x.id === item.id).length;
+    return `<div class="summary-line"><span>${item.emoji} ${item.name}</span><b>${count} шт.</b></div>`;
+  }).join("");
+}
+function generateItems(){
+  const required = itemState.players * itemState.perPlayer;
+  const pool = [];
+  itemTypes.forEach(item => {
+    const count = randomInt(itemState.limits[item.id]);
+    for(let i=0;i<count;i++) pool.push(item);
+  });
+  if(pool.length < required){
+    $("#inventoryWarning").innerHTML = `<b>Недостаточно предметов!</b>В случайном пуле ${pool.length} предметов, а необходимо ${required} (${itemState.players} игрока × ${itemState.perPlayer}). Увеличь лимиты или попробуй сгенерировать ещё раз.`;
+    $("#inventoryWarning").classList.remove("hidden");
+    return;
+  }
+  const selected = shuffleItems(pool).slice(0, required);
+  let assignments;
+  if(itemState.mode === "balanced"){
+    assignments = makeBalancedAssignment(selected, itemState.players, itemState.perPlayer);
+    if(!assignments){
+      $("#inventoryWarning").innerHTML = `<b>Не удалось сбалансировать выдачу</b>Случайный пул содержит достаточно предметов, но их нельзя распределить с ограничением не более двух одинаковых у одного игрока. Попробуй ещё раз или переключи режим на «Без ограничений».`;
+      $("#inventoryWarning").classList.remove("hidden");
+      return;
+    }
+  } else {
+    assignments = Array.from({length:itemState.players}, () => []);
+    const order = shuffleItems(selected);
+    for(let i=0;i<order.length;i++){
+      const playerIndex = Math.floor(i / itemState.perPlayer);
+      assignments[playerIndex].push(order[i]);
+    }
+    assignments.forEach(items => shuffleItems(items));
+  }
+  itemState.inventory = { players:itemState.players, perPlayer:itemState.perPlayer, assignments };
+  $("#inventoryWarning").classList.add("hidden");
+  renderInventory();
+}
+function requestItemGeneration(){
+  if(itemState.inventory){
+    if(!confirm("Создать новый набор? Текущий инвентарь будет заменён.")) return;
+  }
+  generateItems();
+}
+$("#generateItems").addEventListener("click", requestItemGeneration);
+$("#rerollItems").addEventListener("click", requestItemGeneration);
+renderItemSettings();
+renderInventory();
+
 function updateCustom(){
   $("#liveCount").textContent = state.live;
   $("#blankCount").textContent = state.blank;

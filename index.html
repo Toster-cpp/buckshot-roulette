@@ -21,6 +21,12 @@
       <div class="status-pill"><i></i> GM MODE</div>
     </header>
 
+    <nav class="tabs" aria-label="Разделы приложения">
+      <button class="tab active" data-tab="game" aria-selected="true"><span>◎</span> ИГРА</button>
+      <button class="tab" data-tab="items" aria-selected="false"><span>▤</span> ПРЕДМЕТЫ</button>
+    </nav>
+
+    <div id="gameTab">
     <section class="panel">
       <div class="section-head"><h2>01 / РЕЖИМ ИГРЫ</h2><span class="muted">ВЫБЕРИ ПЕРЕД РАУНДОМ</span></div>
       <div class="modes" role="group" aria-label="Режим игры">
@@ -60,6 +66,51 @@
       <button id="peek" class="secondary" disabled>◉　Проверить случайный патрон</button>
       <div id="peekResult" class="peek-result hidden" aria-live="polite"></div>
     </section>
+
+    </div>
+
+    <div id="itemsTab" class="hidden">
+      <section class="panel">
+        <div class="section-head"><h2>04 / НАСТРОЙКИ ПРЕДМЕТОВ</h2><span class="muted">ПЕРЕД ВЫДАЧЕЙ</span></div>
+        <div class="item-settings-grid">
+          <div class="item-setting">
+            <label for="playerCount">ИГРОКОВ</label>
+            <div class="counter"><button data-item-adjust="players" data-delta="-1" aria-label="Меньше игроков">−</button><output id="playerCount">2</output><button data-item-adjust="players" data-delta="1" aria-label="Больше игроков">+</button></div>
+          </div>
+          <div class="item-setting">
+            <label for="itemsPerPlayer">ПРЕДМЕТОВ КАЖДОМУ</label>
+            <div class="counter"><button data-item-adjust="perPlayer" data-delta="-1" aria-label="Меньше предметов">−</button><output id="itemsPerPlayer">3</output><button data-item-adjust="perPlayer" data-delta="1" aria-label="Больше предметов">+</button></div>
+          </div>
+        </div>
+        <div class="section-head item-subhead"><h2>РЕЖИМ РАСПРЕДЕЛЕНИЯ</h2></div>
+        <div class="modes item-modes" role="group" aria-label="Режим распределения предметов">
+          <button class="mode active" data-item-mode="balanced"><b>Сбалансированный</b><small>До 2 одинаковых у игрока</small></button>
+          <button class="mode" data-item-mode="free"><b>Без ограничений</b><small>Любые повторы</small></button>
+        </div>
+        <div class="section-head item-subhead"><h2>ЛИМИТЫ НА РАУНД</h2><span class="muted">0 — 8 ШТ.</span></div>
+        <div id="itemLimits" class="item-limits"></div>
+        <p class="hint">Фактическое количество каждого предмета случайно выбирается от 0 до заданного лимита. Если общего количества не хватит, генерация остановится и покажет предупреждение.</p>
+      </section>
+
+      <section class="panel">
+        <div class="section-head"><h2>05 / ВЫДАЧА</h2><span id="inventoryStatus" class="status-pill neutral">НЕ СОЗДАНА</span></div>
+        <div id="inventoryEmpty" class="empty"><div class="crosshair">▤</div><b>Инвентарь пока не создан</b><span>Настрой параметры и нажми кнопку генерации.</span></div>
+        <div id="inventoryResult" class="hidden">
+          <div class="stats inventory-stats">
+            <div><span>ИГРОКОВ</span><b id="inventoryPlayers">—</b></div>
+            <div><span>ПРЕДМЕТОВ</span><b id="inventoryTotal">—</b></div>
+            <div><span>НА ИГРОКА</span><b id="inventoryEach">—</b></div>
+          </div>
+          <div id="playerInventories" class="player-inventories"></div>
+          <div class="section-head item-subhead"><h2>ОБЩИЙ ИТОГ</h2></div>
+          <div id="inventorySummary" class="inventory-summary"></div>
+          <button id="rerollItems" class="secondary">⟳　Перегенерировать набор</button>
+        </div>
+        <div id="inventoryWarning" class="inventory-warning hidden" role="alert"></div>
+        <button id="generateItems" class="primary">▤　Сгенерировать предметы</button>
+        <p class="hint">Новый набор появляется только по нажатию ГМа. Настройки сохраняются при переключении вкладок.</p>
+      </section>
+    </div>
 
     <footer>ДЕМО-ПРОТОТИП · ИСПОЛЬЗУЙТЕ ТОЛЬКО БЕЗОПАСНЫЙ МЯГКИЙ РЕКВИЗИТ</footer>
   </main>
