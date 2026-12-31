@@ -74,9 +74,11 @@ $("#peek").addEventListener("click", ()=>{
   const i = candidates[Math.floor(Math.random()*candidates.length)];
   state.peeked = i;
   const type = state.shells[i];
+  const magazineNumber = (i % 4) + 1;
+  const ordinal = ["Первый", "Второй", "Третий", "Четвёртый"][magazineNumber - 1];
   const result = $("#peekResult");
   result.className = `peek-result ${type==="live"?"live-text":""}`;
-  result.innerHTML = `<small>ТЕЛЕФОН ПОКАЗАЛ · ПОЗИЦИЯ ${i+1}</small><b>${type==="live"?"БОЕВОЙ":"ХОЛОСТОЙ"}</b><small>Порядок и количество патронов не изменились.</small>`;
+  result.innerHTML = `<small>ТЕЛЕФОН ПОКАЗАЛ · ${ordinal.toUpperCase()} ПАТРОН В ТЕКУЩЕЙ ЗАРЯДКЕ</small><b>${ordinal} ${type==="live"?"боевой":"холостой"}</b><small>Общая позиция ${i+1}. Порядок и количество патронов не изменились.</small>`;
 });
 chooseMode("medium"); updateCustom(); render();
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
